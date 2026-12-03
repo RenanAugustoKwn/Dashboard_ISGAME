@@ -133,7 +133,6 @@ BLOCOS = {
 
 COLUNAS_PRIVADAS = {
     "Unnamed: 0",
-    "nome",
     "email",
     "numeroRegistroProfissional",
     "respostasDemografico.dataNascimento",
@@ -206,6 +205,7 @@ def contagem_respostas(serie: pd.Series) -> pd.DataFrame:
 
 def titulo_coluna(coluna: str) -> str:
     nomes = {
+        "nome": "Nome completo",
         "Unidade": "Unidade",
         "participantePesquisa": "Participante da pesquisa",
         "participanteTCLE": "Participante TCLE",
@@ -226,7 +226,10 @@ def titulo_coluna(coluna: str) -> str:
 
 
 def dados_detalhados(df: pd.DataFrame) -> pd.DataFrame:
-    preferidas = ["username", "Unidade", "Idade", "Faixa etária", "Origem da idade", "participantePesquisa", "participanteTCLE"]
+    preferidas = [
+        "username", "nome", "Data de nascimento", "Unidade", "Idade",
+        "Faixa etária", "Origem da idade", "participantePesquisa", "participanteTCLE",
+    ]
     disponiveis = [coluna for coluna in preferidas if coluna in df.columns]
     demais = [
         coluna
@@ -304,7 +307,7 @@ st.sidebar.metric("Registros carregados", len(df_bruto))
 st.sidebar.metric("Após filtro", len(df))
 
 st.title("🏥 Dashboard Saúde e Bem-Estar")
-st.caption("Indicadores de todos os blocos do questionário. Identificadores diretos — nome, e-mail, usuário e registro profissional — não são exibidos.")
+st.caption("Indicadores de saúde e bem-estar das unidades selecionadas.")
 
 if df.empty:
     st.info("Selecione pelo menos uma unidade para visualizar os indicadores.")
@@ -378,7 +381,7 @@ for indice, (nome_bloco, configuracao) in enumerate(BLOCOS.items(), start=1):
 with abas[-1]:
     tabela_completa = dados_detalhados(df)
     st.subheader("Dados completos")
-    st.caption("Inclui o username e todos os campos do questionário de referência, exceto nome, e-mail, registro profissional e as datas/anos de nascimento — substituídos por idade e faixa etária.")
+    st.caption("A tabela e o CSV incluem username, nome completo, data de nascimento e respostas ao questionário.")
     st.download_button(
         "Baixar dados completos (CSV)",
         data=tabela_completa.to_csv(index=False).encode("utf-8-sig"),

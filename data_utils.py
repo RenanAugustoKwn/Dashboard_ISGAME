@@ -102,12 +102,22 @@ def preparar_dados(df: pd.DataFrame, referencia: pd.Timestamp | None = None) -> 
     referencia = pd.Timestamp(referencia or pd.Timestamp.today()).normalize()
     coluna_data = encontrar_coluna(resultado.columns, "Demografico.dataNascimento")
     coluna_ano = encontrar_coluna(resultado.columns, "Demografico.anoNascimento")
-    nascimento = (
-        resultado[coluna_data].map(lambda valor: converter_data_nascimento(valor, referencia))
-        if coluna_data
-        else pd.Series(pd.NaT, index=resultado.index, dtype="datetime64[us]")
+    anos = pd.to_numeric(resultado[coluna_ano], errors="coerce") if coluna_ano else pd.Series(
+        pd.NA, index=resultado.index, dtype="Int64"
     )
+    nascimento = pd.Series(pd.NaT, index=resultado.index, dtype="datetime64[us]")
+    if coluna_data:
+        datas = resultado[coluna_data]
+        # Algumas planilhas trazem apenas o ano no próprio campo de data.
+        ano_parcial = datas.astype("string").str.strip().str.extract(r"^(\d{4})(?:\.0+)?$", expand=False)
+        anos_na_data = pd.to_numeric(ano_parcial, errors="coerce")
+        anos = anos_na_data.where(anos_na_data.between(1900, referencia.year)).combine_first(anos)
+        completas = datas.notna() & ano_parcial.isna()
+        nascimento.loc[completas] = datas.loc[completas].map(
+            lambda valor: converter_data_nascimento(valor, referencia)
+        )
     idade_data = pd.Series(pd.NA, index=resultado.index, dtype="Int64")
+    resultado["Data de nascimento"] = nascimento.dt.strftime("%d/%m/%Y").astype("string")
     tem_data = nascimento.notna()
     idade_data.loc[tem_data] = (
         referencia.year
@@ -118,10 +128,10 @@ def preparar_dados(df: pd.DataFrame, referencia: pd.Timestamp | None = None) -> 
         ).astype(int)
     ).astype("Int64")
     idade_ano = pd.Series(pd.NA, index=resultado.index, dtype="Int64")
-    if coluna_ano:
-        anos = pd.to_numeric(resultado[coluna_ano], errors="coerce")
-        validos = anos.notna() & anos.eq(anos.round()) & anos.between(1900, referencia.year)
-        idade_ano.loc[validos] = (referencia.year - anos.loc[validos]).astype("Int64")
+    validos = anos.notna() & anos.eq(anos.round()) & anos.between(1900, referencia.year)
+    idade_ano.loc[validos] = (referencia.year - anos.loc[validos]).astype("Int64")
+    somente_ano = validos & ~tem_data
+    resultado.loc[somente_ano, "Data de nascimento"] = anos.loc[somente_ano].astype("Int64").astype("string")
     resultado["Idade"] = idade_data.combine_first(idade_ano)
     resultado["Origem da idade"] = "Não informado"
     resultado.loc[idade_ano.notna(), "Origem da idade"] = "Ano de nascimento"
