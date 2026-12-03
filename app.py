@@ -133,7 +133,6 @@ BLOCOS = {
 
 COLUNAS_PRIVADAS = {
     "Unnamed: 0",
-    "username",
     "nome",
     "email",
     "numeroRegistroProfissional",
@@ -227,7 +226,7 @@ def titulo_coluna(coluna: str) -> str:
 
 
 def dados_detalhados(df: pd.DataFrame) -> pd.DataFrame:
-    preferidas = ["Unidade", "Idade", "Faixa etária", "Origem da idade", "participantePesquisa", "participanteTCLE"]
+    preferidas = ["username", "Unidade", "Idade", "Faixa etária", "Origem da idade", "participantePesquisa", "participanteTCLE"]
     disponiveis = [coluna for coluna in preferidas if coluna in df.columns]
     demais = [
         coluna
@@ -378,12 +377,12 @@ for indice, (nome_bloco, configuracao) in enumerate(BLOCOS.items(), start=1):
 
 with abas[-1]:
     tabela_completa = dados_detalhados(df)
-    st.subheader("Dados completos anonimizados")
-    st.caption("Inclui todos os campos do questionário de referência, exceto identificadores diretos e as datas/anos de nascimento — substituídos por idade e faixa etária.")
+    st.subheader("Dados completos")
+    st.caption("Inclui o username e todos os campos do questionário de referência, exceto nome, e-mail, registro profissional e as datas/anos de nascimento — substituídos por idade e faixa etária.")
     st.download_button(
-        "Baixar dados anonimizados (CSV)",
+        "Baixar dados completos (CSV)",
         data=tabela_completa.to_csv(index=False).encode("utf-8-sig"),
-        file_name="dashboard_isgame_anonimizado.csv",
+        file_name="dashboard_isgame_completo.csv",
         mime="text/csv",
     )
     st.dataframe(tabela_completa, width="stretch", height=650, hide_index=True)
