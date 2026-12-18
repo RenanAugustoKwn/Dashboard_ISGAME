@@ -1,4 +1,15 @@
 from pathlib import Path
+import sys
+
+from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+
+# A execução direta (inclusive pelo IDE) precisa iniciar o servidor Streamlit.
+if __name__ == "__main__" and get_script_run_ctx(suppress_warning=True) is None:
+    from streamlit.web import cli
+
+    sys.argv = ["streamlit", "run", str(Path(__file__).resolve()), *sys.argv[1:]]
+    raise SystemExit(cli.main())
 
 import pandas as pd
 import plotly.express as px
